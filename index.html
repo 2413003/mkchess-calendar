@@ -31,6 +31,8 @@
     gap: 6px;
     margin-bottom: 10px;
     flex-shrink: 0;
+    flex-wrap: wrap;   /* narrow screens: the tools on the right drop to a second row instead of running off the edge */
+    row-gap: 8px;
   }
   .cal-wrap.map-mode #btn-today,
   .cal-wrap.map-mode #btn-prev,
@@ -129,7 +131,9 @@
   .vt-btn:hover:not(.active) { color: #3c4043; }
 
   /* Session filter */
-  .filter-wrap { position: relative; margin-left: auto; flex-shrink: 0; }
+  /* Filter and Calendar/Map stay together on the right; on narrow screens they drop to a second row as one. */
+  .cal-tools { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .filter-wrap { position: relative; flex-shrink: 0; }
   .filter-toggle {
     position: relative; display: flex; align-items: center; gap: 5px;
     background: none; border: 1px solid #dadce0; border-radius: 20px;
@@ -642,6 +646,7 @@
       <div class="mp-grid" id="mp-grid"></div>
     </div>
 
+    <div class="cal-tools">
     <!-- Filter button + menu -->
     <div class="filter-wrap" id="filter-wrap">
       <button class="filter-toggle" id="filter-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Filter sessions">
@@ -665,6 +670,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
         Map
       </button>
+    </div>
     </div>
   </div>
 
