@@ -160,6 +160,34 @@
   }
   .filter-opt:hover { background: #f1f3f4; }
   .filter-opt.active { background: #e8f0fe; color: #1a73e8; font-weight: 600; }
+  /* Add to calendar: a feed of every session (mkchess.co.uk/calendar.ics) that a calendar app keeps up to date */
+  .sub-wrap { position: relative; flex-shrink: 0; }
+  .sub-toggle {
+    display: flex; align-items: center; gap: 5px;
+    background: none; border: 1px solid #dadce0; border-radius: 20px;
+    padding: 6px 13px; font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 500;
+    color: #3c4043; cursor: pointer; white-space: nowrap; transition: background 0.15s;
+  }
+  .sub-toggle:hover, .sub-toggle[aria-expanded="true"] { background: #f1f3f4; }
+  .sub-toggle svg { width: 13px; height: 13px; flex-shrink: 0; }
+  .sub-menu {
+    position: absolute; top: calc(100% + 8px); left: 0; z-index: 1001; width: 236px; max-width: 100vw;
+    background: #fff; border-radius: 14px; padding: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12), 0 12px 36px rgba(0,0,0,0.12);
+    opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-6px) scale(0.97); transform-origin: top left;
+    transition: opacity 0.18s, transform 0.18s, visibility 0.18s;
+  }
+  .sub-menu.open { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+  .sub-note { margin: 0; padding: 8px 12px 6px; font-size: 12px; line-height: 1.45; color: #5f6368; }
+  .sub-opt {
+    display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 4px 12px; border-radius: 8px;
+    font-size: 13px; font-weight: 500; color: #1f1f1f; text-decoration: none; transition: background 0.12s;
+  }
+  /* Google only lets people add a feed from a computer, so phones and tablets say so under that option. */
+  .sub-opt small { display: none; margin-top: 1px; font-size: 11px; font-weight: 400; color: #5f6368; }
+  .sub-menu.on-phone .sub-opt small { display: block; }
+  .sub-opt:hover { background: #f1f3f4; }
+  .sub-toggle:focus-visible, .sub-opt:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }
   .no-sessions-note {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
     z-index: 500; background: rgba(255,255,255,0.95); padding: 10px 16px; border-radius: 12px;
@@ -613,8 +641,15 @@
     .vt-btn svg { display: none; }
     .filter-toggle { padding: 6px 9px; }
     .filter-toggle span { display: none; }
+    .sub-toggle { padding: 6px 10px; font-size: 11px; }
+    .sub-wrap { position: static; }   /* the menu opens under the toolbar, from its left edge, so it always fits */
+    .sub-menu { top: 100%; margin-top: 8px; }
     .cal-wrap.map-mode { padding-bottom: 16px; }
     #map-view { border-radius: 16px; }
+  }
+  @media (max-width: 340px) {
+    .sub-toggle { padding: 6px 9px; }
+    .sub-toggle span { display: none; }
   }
 </style>
 </head>
@@ -647,6 +682,19 @@
     </div>
 
     <div class="cal-tools">
+    <!-- Add to calendar: every session as a feed that calendar apps keep up to date -->
+    <div class="sub-wrap" id="sub-wrap">
+      <button class="sub-toggle" id="sub-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="sub-menu" aria-label="Add to calendar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+        <span>Add to calendar</span>
+      </button>
+      <div class="sub-menu" id="sub-menu">
+        <p class="sub-note">Every session in your own calendar, kept up to date.</p>
+        <a class="sub-opt" id="sub-apple" href="webcal://mkchess.co.uk/calendar.ics" target="_top">Apple or Outlook calendar</a>
+        <a class="sub-opt" id="sub-google" href="https://www.google.com/calendar/render?cid=webcal://mkchess.co.uk/calendar.ics" target="_blank" rel="noopener">Google Calendar<small>On a computer only</small></a>
+      </div>
+    </div>
+
     <!-- Filter button + menu -->
     <div class="filter-wrap" id="filter-wrap">
       <button class="filter-toggle" id="filter-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Filter sessions">
@@ -1094,6 +1142,34 @@
       if (currentView === 'calendar') render(); else applyMapFilter();
     });
   });
+
+  // -- Add to calendar: a small menu with the feed link for each kind of calendar --
+  var subToggle = document.getElementById('sub-toggle');
+  var subMenu   = document.getElementById('sub-menu');
+  function setSubMenu(open) {
+    subMenu.classList.toggle('open', open);
+    subToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  subToggle.addEventListener('click', function(e){
+    e.stopPropagation();
+    closePicker(); hideTip(); setFilterMenu(false);
+    setSubMenu(!subMenu.classList.contains('open'));
+  });
+  subMenu.addEventListener('click', function(e){
+    e.stopPropagation();
+    if (e.target.closest && e.target.closest('a')) setSubMenu(false);
+  });
+  document.addEventListener('click', function(){ setSubMenu(false); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && subMenu.classList.contains('open')) { setSubMenu(false); subToggle.focus(); }
+  });
+  // Opening the filter or the month picker closes it (their own clicks never reach the document).
+  filterToggle.addEventListener('click', function(){ setSubMenu(false); });
+  titleBtn.addEventListener('click', function(){ setSubMenu(false); });
+  // Google's phone apps cannot add a feed (its help page says a computer is needed), so say so on phones and tablets.
+  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))) subMenu.classList.add('on-phone');
+  // Android has no app for the Apple/Outlook link, so Google Calendar goes first there.
+  if (/Android/i.test(navigator.userAgent)) subMenu.insertBefore(document.getElementById('sub-google'), document.getElementById('sub-apple'));
 
   function addVenueMarker(venue, idx) {
     var session  = SESSIONS[venue.key];
