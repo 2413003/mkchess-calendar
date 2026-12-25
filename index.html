@@ -708,8 +708,8 @@
         <i class="filter-dot" id="filter-dot"></i>
       </button>
       <div class="filter-menu" id="filter-menu" role="menu">
-        <button class="filter-opt" type="button" role="menuitemradio" aria-checked="false" data-filter="under16">For Under 16s</button>
-        <button class="filter-opt active" type="button" role="menuitemradio" aria-checked="true" data-filter="over16">For Over 16s</button>
+        <button class="filter-opt" type="button" role="menuitemradio" aria-checked="false" data-filter="under16">Under 18</button>
+        <button class="filter-opt active" type="button" role="menuitemradio" aria-checked="true" data-filter="over16">18 and over</button>
       </div>
     </div>
 
@@ -828,10 +828,11 @@
   var calWrap = document.getElementById('cal-wrap');
   var mapInstance = null;
   var mapMarkers = {};              // venue key -> Leaflet marker
-  var currentFilter = 'over16';     // 'under16' | 'over16' (over16 = every session)
+  // 'under16' = the all-ages sessions ("Under 18" in the menu), 'over16' = every session ("18 and over").
+  // mkchess.co.uk adds ?for=under18 to this page's address for someone signed in who can't go to the adults' sessions.
+  var currentFilter = /[?&]for=under18(&|$)/.test(location.search) ? 'under16' : 'over16';
   var FALLBACK_IMG = 'logo.png';    // shown if a session photo fails to load
 
-  // 'For Under 16s' = sessions flagged under16; 'For Over 16s' and 'All' = every session
   function sessionMatchesFilter(key) {
     if (currentFilter === 'under16') return !!(SESSIONS[key] && SESSIONS[key].under16);
     return true;
@@ -1075,6 +1076,11 @@
   var filterToggle = document.getElementById('filter-toggle');
   var filterMenu   = document.getElementById('filter-menu');
   var filterOpts   = filterMenu.querySelectorAll('.filter-opt');
+  Array.prototype.forEach.call(filterOpts, function(o){     // the menu shows the filter the page opened with
+    var on = o.getAttribute('data-filter') === currentFilter;
+    o.classList.toggle('active', on); o.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  filterToggle.classList.toggle('filtered', currentFilter !== 'over16');
   function setFilterMenu(open) {
     filterMenu.classList.toggle('open', open);
     filterToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
